@@ -490,7 +490,15 @@ class CTCLossWithLabelPriors(nn.Module):
 
     def to(self, device):
         super().to(device)
-        # self.k2_device = device if k2.with_cuda else "cpu"
+        try:
+            import k2
+
+            if getattr(k2, "with_cuda", False) and torch.device(device).type == "cuda":
+                self.k2_device = device
+            else:
+                self.k2_device = "cpu"
+        except ImportError:
+            self.k2_device = "cpu"
         return self
 
     def encode_supervisions(
@@ -562,7 +570,7 @@ class CTCLossWithLabelPriors(nn.Module):
         # Compute CTC loss
         dense_fsa_vec = k2.DenseFsaVec(
             log_probs.to(self.k2_device),  # (N, T, C)
-            supervision_segments.to(self.k2_device),
+            supervision_segments,
         )
 
         loss = k2.ctc_loss(
@@ -592,7 +600,7 @@ class CTCLossWithLabelPriors(nn.Module):
         # Compute CTC loss
         dense_fsa_vec = k2.DenseFsaVec(
             log_probs.to(self.k2_device),  # (N, T, C)
-            supervision_segments.to(self.k2_device),
+            supervision_segments,
         )
         lattices = k2.intersect_dense(
             decoding_graph,
