@@ -380,18 +380,21 @@ class WavLMLoss(torch.nn.Module):
         self.resample = torchaudio.transforms.Resample(model_sr, slm_sr)
 
     def forward(self, wav, y_rec):
-        with torch.no_grad():
-            wav_16 = self.resample(wav)
-            wav_embeddings = self.wavlm(
-                input_values=wav_16, output_hidden_states=True
+        with torch.autocast(device_type=wav.device.type, enabled=False):
+            wav = wav.float()
+            y_rec = y_rec.float()
+            with torch.no_grad():
+                wav_16 = self.resample(wav)
+                wav_embeddings = self.wavlm(
+                    input_values=wav_16, output_hidden_states=True
+                ).hidden_states
+                wav_tensor = torch.stack(wav_embeddings)
+            y_rec_16 = self.resample(y_rec)
+            y_rec_embeddings = self.wavlm(
+                input_values=y_rec_16.squeeze(1), output_hidden_states=True
             ).hidden_states
-            wav_tensor = torch.stack(wav_embeddings)
-        y_rec_16 = self.resample(y_rec)
-        y_rec_embeddings = self.wavlm(
-            input_values=y_rec_16.squeeze(1), output_hidden_states=True
-        ).hidden_states
-        y_rec_tensor = torch.stack(y_rec_embeddings)
-        return torch.nn.functional.l1_loss(wav_tensor, y_rec_tensor)
+            y_rec_tensor = torch.stack(y_rec_embeddings)
+            return torch.nn.functional.l1_loss(wav_tensor, y_rec_tensor)
 
 
 class CDW_CCELoss(nn.Module):
