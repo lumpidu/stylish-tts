@@ -92,7 +92,7 @@ class TrainContext:
         self.writer: Optional[SummaryWriter] = None
 
         ddp_kwargs = DistributedDataParallelKwargs(
-            broadcast_buffers=False, find_unused_parameters=True
+            broadcast_buffers=False, find_unused_parameters=True, static_graph=True
         )
         self.accelerator = Accelerator(
             project_dir=self.base_output_dir,

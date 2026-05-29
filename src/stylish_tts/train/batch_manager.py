@@ -10,6 +10,7 @@ from stylish_tts.train.dataloader import (
 )
 import stylish_tts.train.utils as utils
 from accelerate.accelerator import Accelerator
+from accelerate.utils import broadcast
 from stylish_tts.lib.text_utils import TextCleaner
 from torch.utils.data import DataLoader
 import tqdm
@@ -177,6 +178,13 @@ class BatchManager:
         )
         train.manifest.steps_per_epoch = train.stage.get_steps_per_epoch()
         self.loader = train.accelerator.prepare(self.loader)
+        synced_step = broadcast(
+            torch.tensor(
+                train.manifest.current_total_step, device=train.accelerator.device
+            ),
+            from_process=0,
+        )
+        train.manifest.current_total_step = int(synced_step.item())
         if should_fast_forward:
             self.loader = train.accelerator.skip_first_batches(
                 self.loader, train.manifest.current_step

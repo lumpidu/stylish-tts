@@ -53,13 +53,14 @@ class LossLog:
                 + lr_string
                 + disc_lr_string
             )
-        self.writer.add_scalar(
-            f"{writer_type}/loss", self.total_loss, manifest.current_total_step
-        )
-        for key, value in self.metrics.items():
+        if self.writer is not None:
             self.writer.add_scalar(
-                f"{writer_type}/{key}", value, manifest.current_total_step
+                f"{writer_type}/loss", self.total_loss, manifest.current_total_step
             )
+            for key, value in self.metrics.items():
+                self.writer.add_scalar(
+                    f"{writer_type}/{key}", value, manifest.current_total_step
+                )
 
     def weight(self, key: str):
         if key in self.weight_dict:

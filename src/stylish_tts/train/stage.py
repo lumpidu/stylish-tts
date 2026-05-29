@@ -1,6 +1,5 @@
 import json
 import math
-import random
 import os
 import os.path as osp
 import traceback
@@ -116,8 +115,7 @@ class Stage:
             disc_index = 0
         else:
             # TODO: Fix hardcoded value
-            disc_index = random.randrange(3)
-            # disc_index = 0
+            disc_index = train.manifest.current_total_step % 3
         result, target_spec, pred_spec, target_audio, pred_audio = self.train_fn(
             batch, model, train, probing, disc_index
         )
@@ -190,10 +188,7 @@ class Stage:
                     if item in sample_map
                 ]
 
-                if (
-                    len(train.config.validation.force_samples) == 0
-                    and index < sample_count
-                ):
+                if len(samples) == 0 and index < sample_count:
                     samples = [(0, index)]
                 if train.accelerator.is_main_process and len(samples) > 0:
                     steps = train.manifest.current_total_step
@@ -224,7 +219,7 @@ class Stage:
                             and audio_out[inputs_index] is not None
                         ):
                             audio_out_data = (
-                                audio_out[inputs_index].cpu().numpy().squeeze()
+                                audio_out[inputs_index].float().cpu().numpy().squeeze()
                             )
                             # write audio
                             train.writer.add_audio(
@@ -259,7 +254,7 @@ class Stage:
                                 plt.close(fig_mel_pred)
                         if audio_gt is not None and audio_gt[inputs_index] is not None:
                             audio_gt_data = (
-                                audio_gt[inputs_index].cpu().numpy().squeeze()
+                                audio_gt[inputs_index].float().cpu().numpy().squeeze()
                             )
                             # write audio
                             train.writer.add_audio(

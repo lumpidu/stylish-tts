@@ -447,7 +447,9 @@ def save_alignment(train: TrainContext) -> None:
         train.config.dataset.path, train.config.dataset.alignment_model_path
     )
     logger.info(f"Saving alignment to {path}")
-    save_file(train.model.text_aligner.state_dict(), path)
+    state_dict = train.accelerator.get_state_dict(train.model.text_aligner)
+    if train.accelerator.is_main_process:
+        save_file(state_dict, path)
 
 
 def save_checkpoint(
